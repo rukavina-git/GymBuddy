@@ -488,7 +488,7 @@
     Assisted Pull-Up only ever existed on qa (library 11), so its
     change is safe. design/exercise-images/local-prompts.html still says
     "Chest Dip". Device check pending (no phone).
-- [x] 05c onboarding mapping (2026-11-28)
+- [x] 05c onboarding mapping (2026-11-28), b31c7c9
   - StarterPlans.suggestPlan: "New to lifting" -> Full Body whatever
     the days; "Not sure yet" -> Full Body at every level (was Upper /
     Lower for some/experienced). Plan footers: new lifter and not-sure
