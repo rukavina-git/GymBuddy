@@ -6,6 +6,9 @@ import com.rukavina.gymbuddy.data.repository.AppPreferencesRepository
 import com.rukavina.gymbuddy.data.sync.InMemoryDataOwnerStore
 import com.rukavina.gymbuddy.domain.model.DifficultyLevel
 import com.rukavina.gymbuddy.domain.model.Exercise
+import com.rukavina.gymbuddy.domain.usecase.template.StarterPlans
+import com.rukavina.gymbuddy.domain.model.FitnessGoal
+import com.rukavina.gymbuddy.domain.model.EntitySource
 import com.rukavina.gymbuddy.domain.model.ExerciseCategory
 import com.rukavina.gymbuddy.domain.model.ExerciseTrackingType
 import com.rukavina.gymbuddy.domain.model.ExerciseType
@@ -169,6 +172,116 @@ class ActiveWorkoutViewModelTest {
     }
 
     // --- starting a workout from a template ---
+
+    private val bike = Exercise(
+        id = StarterPlans.FINISHER_EXERCISE_ID,
+        name = "Stationary Bike",
+        primaryMuscles = listOf(MuscleGroup.LEGS),
+        secondaryMuscles = emptyList(),
+        difficulty = DifficultyLevel.BEGINNER,
+        equipmentNeeded = emptyList(),
+        category = ExerciseCategory.CARDIO,
+        exerciseType = ExerciseType.COMPOUND,
+        trackingType = ExerciseTrackingType.DURATION
+    )
+
+    private val starterTemplate = WorkoutTemplate(
+        id = "full-a",
+        title = "Full Body A",
+        source = EntitySource.DEFAULT,
+        templateExercises = listOf(templateExercise("ex-bench", orderIndex = 0)),
+    )
+
+    @Test
+    fun `a finisher goal ends a starter workout with the optional bike`() {
+        val (viewModel, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)))
+
+        viewModel.startWorkoutFromTemplate(starterTemplate, FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        val exercises = viewModel.uiState.value.exercises
+
+        assertEquals(listOf("ex-bench", StarterPlans.FINISHER_EXERCISE_ID), exercises.map { it.exerciseId })
+        val finisher = exercises.last()
+        assertEquals("Optional finisher", finisher.templateNote)
+        assertEquals(1, finisher.sets.size)
+        assertEquals("${StarterPlans.FINISHER_SECONDS}", finisher.sets.single().duration)
+    }
+
+    @Test
+    fun `no finisher for other goals or own templates`() {
+        val (viewModel, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)))
+
+        viewModel.startWorkoutFromTemplate(starterTemplate, FitnessGoal.BUILD_MUSCLE, "Optional finisher")
+        assertEquals(1, viewModel.uiState.value.exercises.size)
+
+        viewModel.discardWorkout()
+        viewModel.startWorkoutFromTemplate(starterTemplate.copy(source = EntitySource.CUSTOM), FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        assertEquals(1, viewModel.uiState.value.exercises.size)
+    }
+
+    @Test
+    fun `no finisher when the template has cardio, the bike is missing or there is no note`() {
+        val cardioTemplate = starterTemplate.copy(templateExercises = listOf(templateExercise("ex-sprint", orderIndex = 0)))
+        val (vm1, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(sprint, bike)))
+        vm1.startWorkoutFromTemplate(cardioTemplate, FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        assertEquals(listOf("ex-sprint"), vm1.uiState.value.exercises.map { it.exerciseId })
+
+        val (vm2, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress)))
+        vm2.startWorkoutFromTemplate(starterTemplate, FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        assertEquals(1, vm2.uiState.value.exercises.size)
+
+        val (vm3, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)))
+        vm3.startWorkoutFromTemplate(starterTemplate, FitnessGoal.LOSE_WEIGHT, finisherNote = null)
+        assertEquals(1, vm3.uiState.value.exercises.size)
+    }
+
+    @Test
+    fun `the finisher starts from the last bike session`() {
+        val past = WorkoutSession(
+            id = "past-bike", startedAt = 1_000L, durationSeconds = 1200, title = "Past",
+            performedExercises = listOf(
+                com.rukavina.gymbuddy.domain.model.PerformedExercise(
+                    id = "pe", exerciseId = bike.id, orderIndex = 0, exerciseName = bike.name,
+                    exerciseCategory = ExerciseCategory.CARDIO, exerciseTrackingType = ExerciseTrackingType.DURATION,
+                    exercisePrimaryMuscles = emptyList(),
+                    sets = listOf(
+                        com.rukavina.gymbuddy.domain.model.WorkoutSet(id = "s", durationSeconds = 1200, isCompleted = true, orderIndex = 0)
+                    ),
+                )
+            ),
+        )
+        val (viewModel, _, _) = buildViewModel(
+            exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)),
+            sessionRepo = FakeWorkoutSessionRepository(listOf(past)),
+        )
+        viewModel.startWorkoutFromTemplate(starterTemplate, FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        assertEquals("1200", viewModel.uiState.value.exercises.last().sets.single().duration)
+    }
+
+    @Test
+    fun `finish doesn't count the undone finisher as not done`() {
+        val (viewModel, _, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)))
+        viewModel.startWorkoutFromTemplate(starterTemplate, FitnessGoal.LOSE_WEIGHT, "Optional finisher")
+        val bench = viewModel.uiState.value.exercises.first()
+        assertEquals(4, viewModel.uiState.value.setsLeft)
+        assertEquals(3, viewModel.finishPreview().setsLeft)
+        assertTrue(viewModel.uiState.value.exercises.last().optional)
+        assertFalse(bench.optional)
+    }
+
+    @Test
+    fun `skipping the finisher saves the workout without it`() {
+        val (viewModel, sessionRepo, _) = buildViewModel(exerciseRepo = FakeExerciseRepository(listOf(benchPress, bike)))
+        viewModel.startWorkoutFromTemplate(starterTemplate, FitnessGoal.IMPROVE_ENDURANCE, "Optional finisher")
+        val bench = viewModel.uiState.value.exercises.first()
+
+        viewModel.updateSetReps(bench.id, bench.sets[0].id, "10")
+        viewModel.updateSetWeight(bench.id, bench.sets[0].id, "60")
+        viewModel.logDone()
+        viewModel.saveWorkout()
+
+        val saved = sessionRepo.created.single()
+        assertEquals(listOf("ex-bench"), saved.performedExercises.map { it.exerciseId })
+    }
 
     @Test
     fun `starting a workout from a template populates exercises correctly`() {

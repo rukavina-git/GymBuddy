@@ -7,6 +7,7 @@ import com.rukavina.gymbuddy.domain.model.StarterPlan
 import com.rukavina.gymbuddy.domain.model.TemplateExercise
 import com.rukavina.gymbuddy.domain.model.WorkoutSession
 import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
+import com.rukavina.gymbuddy.domain.model.FitnessGoal
 import com.rukavina.gymbuddy.ui.template.TemplateSources
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -54,5 +55,6 @@ class FakeTemplateSources(
     override val sessions = MutableStateFlow(sessions)
     override val plans = MutableStateFlow(plans)
     override val activePlanId = MutableStateFlow(activePlanId)
+    override val goal = MutableStateFlow<FitnessGoal?>(null)
     override val units = MutableStateFlow(PreferredUnits.METRIC)
 }

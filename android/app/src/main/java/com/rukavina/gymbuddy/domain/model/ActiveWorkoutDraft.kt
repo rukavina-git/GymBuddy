@@ -48,6 +48,8 @@ data class ActiveWorkoutDraft(
         val sets: List<Set>,
         /** The template's note for this exercise (7.7 one-note line); older drafts have none. */
         val templateNote: String? = null,
+        /** The optional cardio finisher (step 05c); older drafts have none. */
+        val optional: Boolean = false,
     )
 
     data class Set(

@@ -1,10 +1,18 @@
 package com.rukavina.gymbuddy.domain.usecase.template
 
+import com.rukavina.gymbuddy.domain.model.EntitySource
+import com.rukavina.gymbuddy.domain.model.ExerciseCategory
+import com.rukavina.gymbuddy.domain.model.ExerciseTrackingType
 import com.rukavina.gymbuddy.domain.model.ExperienceLevel
+import com.rukavina.gymbuddy.domain.model.FitnessGoal
 import com.rukavina.gymbuddy.domain.model.StarterPlan
 import com.rukavina.gymbuddy.domain.model.TrainingDays
+import com.rukavina.gymbuddy.domain.model.TemplateExercise
 import com.rukavina.gymbuddy.domain.model.WorkoutSession
+import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -16,18 +24,50 @@ class StarterPlansTest {
     private val plans = listOf(fullBody, upperLower, ppl)
 
     @Test
-    fun `suggestPlan follows the days a week, and experience only for not sure yet`() {
-        val experiences = listOf(null) + ExperienceLevel.entries
-        experiences.forEach { exp ->
+    fun `suggestPlan follows the days a week unless new to lifting`() {
+        listOf(null, ExperienceLevel.SOME, ExperienceLevel.EXPERIENCED).forEach { exp ->
             assertEquals("$exp", fullBody, StarterPlans.suggestPlan(plans, TrainingDays.ONE_TO_THREE, exp))
             assertEquals("$exp", upperLower, StarterPlans.suggestPlan(plans, TrainingDays.FOUR, exp))
             assertEquals("$exp", ppl, StarterPlans.suggestPlan(plans, TrainingDays.FIVE_TO_SEVEN, exp))
         }
-        assertEquals(fullBody, StarterPlans.suggestPlan(plans, null, null))
-        assertEquals(fullBody, StarterPlans.suggestPlan(plans, null, ExperienceLevel.NEW))
-        assertEquals(upperLower, StarterPlans.suggestPlan(plans, null, ExperienceLevel.SOME))
-        assertEquals(upperLower, StarterPlans.suggestPlan(plans, null, ExperienceLevel.EXPERIENCED))
+        (TrainingDays.entries + listOf(null)).forEach { days ->
+            assertEquals("$days", fullBody, StarterPlans.suggestPlan(plans, days, ExperienceLevel.NEW))
+        }
     }
+
+    @Test
+    fun `suggestPlan gives full body for not sure yet at every level`() {
+        (listOf(null) + ExperienceLevel.entries).forEach { exp ->
+            assertEquals("$exp", fullBody, StarterPlans.suggestPlan(plans, null, exp))
+        }
+    }
+
+    @Test
+    fun `finisher only for starter templates, finisher goals and no cardio yet`() {
+        val categories = mapOf("squat" to ExerciseCategory.STRENGTH, "run" to ExerciseCategory.CARDIO)
+        val starter = template("squat", EntitySource.DEFAULT)
+        FitnessGoal.entries.forEach { goal ->
+            assertEquals("$goal", goal in StarterPlans.FINISHER_GOALS, StarterPlans.wantsFinisher(starter, goal, categories::get))
+        }
+        assertEquals(setOf(FitnessGoal.LOSE_WEIGHT, FitnessGoal.IMPROVE_ENDURANCE), StarterPlans.FINISHER_GOALS)
+        assertFalse(StarterPlans.wantsFinisher(starter, null, categories::get))
+        assertFalse(StarterPlans.wantsFinisher(template("squat", EntitySource.CUSTOM), FitnessGoal.LOSE_WEIGHT, categories::get))
+        assertFalse(StarterPlans.wantsFinisher(template("run", EntitySource.DEFAULT), FitnessGoal.LOSE_WEIGHT, categories::get))
+        // An exercise missing from the library doesn't block it.
+        assertTrue(StarterPlans.wantsFinisher(template("gone", EntitySource.DEFAULT), FitnessGoal.LOSE_WEIGHT, categories::get))
+    }
+
+    private fun template(exerciseId: String, source: EntitySource) = WorkoutTemplate(
+        id = "t-$exerciseId",
+        title = "t",
+        source = source,
+        templateExercises = listOf(
+            TemplateExercise(
+                id = "te", exerciseId = exerciseId, exerciseName = exerciseId,
+                exerciseTrackingType = ExerciseTrackingType.WEIGHT_REPS, plannedSets = 3, orderIndex = 0,
+            )
+        ),
+    )
 
     @Test
     fun `suggestPlan skips deprecated plans`() {

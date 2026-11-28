@@ -74,7 +74,7 @@ class StarterPlanRepositoryTest {
         }
         // The rule onboarding will use picks from what was seeded.
         assertEquals("Upper / Lower", com.rukavina.gymbuddy.domain.usecase.template.StarterPlans
-            .suggestPlan(loaded, null, ExperienceLevel.SOME)?.title)
+            .suggestPlan(loaded, TrainingDays.FOUR, ExperienceLevel.SOME)?.title)
     }
 
     @Test

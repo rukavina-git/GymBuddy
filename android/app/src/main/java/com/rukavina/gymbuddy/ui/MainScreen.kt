@@ -108,6 +108,7 @@ import com.rukavina.gymbuddy.ui.auth.CreateFrom
 import com.rukavina.gymbuddy.ui.theme.collapseIntoLiveBar
 import com.rukavina.gymbuddy.ui.theme.growFromLiveBar
 import com.rukavina.gymbuddy.ui.workout.ActiveWorkoutViewModel
+import com.rukavina.gymbuddy.ui.workout.WorkoutGoalViewModel
 
 
 @Composable
@@ -186,9 +187,13 @@ private fun MainContent(
 
     val openWorkout = { bottomNavController.navigate(NavRoutes.ActiveWorkout) { launchSingleTop = true } }
     val workoutRunning by remember { derivedStateOf { workoutState.running } }
+    val goalViewModel: WorkoutGoalViewModel = hiltViewModel()
+    val finisherNote = stringResource(R.string.workout_finisher_note)
     val startTemplate: (WorkoutTemplate) -> Unit = { template ->
         // Start is hidden while a workout runs (Figma 85:10122), so there is nothing to replace.
-        if (!activeWorkoutViewModel.hasActiveWorkout()) activeWorkoutViewModel.startWorkoutFromTemplate(template)
+        if (!activeWorkoutViewModel.hasActiveWorkout()) {
+            activeWorkoutViewModel.startWorkoutFromTemplate(template, goalViewModel.goal.value, finisherNote)
+        }
         openWorkout()
     }
     val openTemplate: (String) -> Unit = { id -> bottomNavController.navigate(NavRoutes.templatePage(id)) }

@@ -488,3 +488,34 @@
     Assisted Pull-Up only ever existed on qa (library 11), so its
     change is safe. design/exercise-images/local-prompts.html still says
     "Chest Dip". Device check pending (no phone).
+- [x] 05c onboarding mapping (2026-11-28)
+  - StarterPlans.suggestPlan: "New to lifting" -> Full Body whatever
+    the days; "Not sure yet" -> Full Body at every level (was Upper /
+    Lower for some/experienced). Plan footers: new lifter and not-sure
+    copy say why Full Body; 5-7 days says "repeat the cycle".
+  - Goal (owner chose (b), Claude had recommended dropping the
+    question): optional cardio finisher for Lose weight / Improve
+    endurance. Stationary Bike, 1 set, 15 min planned (prefilled from
+    the last bike session), note "Optional finisher: 15–20 min…".
+    Only on DEFAULT (starter) templates without cardio; own templates
+    and copies never get it. Goal read at start (TemplateSources.goal
+    -> WorkoutGoalViewModel in MainScreen), so a Profile change applies
+    next workout. Goal screen footer line, in Figma too (section
+    "amended 2026-11-28").
+  - Finisher stays in the flow (last strength set rests, then the
+    bike), but ActiveExercise.optional keeps it out of Finish's "sets
+    not done" warning (FinishPreview uses requiredSetsLeft). Draft
+    keeps `optional` (Moshi default false for old drafts).
+  - No openapi change, no Room schema change, no template data change.
+  - Tests: StarterPlansTest (suggest rules, wantsFinisher),
+    OnboardingViewModelTest (new lifter, not sure), ActiveWorkout
+    ViewModelTest (finisher added/not, cardio, missing bike, no note,
+    prefill, skip saves without it, finish preview),
+    StarterPlanRepositoryTest updated. Build, unit tests, lint green.
+  - Reviewer: no MUST. Fixed: finish warning (above), missing VM
+    tests. Open NITs: a user's copy of a starter template (CUSTOM)
+    loses the finisher though the footer says "plan workouts"; footer
+    falls back to the plan's bucket when days was skipped (old).
+  - Device check pending (no phone): onboarding footers, a Full Body
+    start with goal Lose weight (bike last, note, finish without
+    warning), Profile goal change.
