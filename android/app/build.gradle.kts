@@ -42,6 +42,8 @@ val robolectricAndroidAll: Configuration = configurations.create("robolectricAnd
 }
 val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    group = "verification"
+    description = "Copies Robolectric's android-all jar for offline unit tests."
     from(robolectricAndroidAll)
     into(robolectricJarsDir)
 }
