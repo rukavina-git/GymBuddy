@@ -287,6 +287,11 @@ private fun GoalQuestion(state: OnboardingUiState, onChoose: (FitnessGoal) -> Un
             onClick = { onChoose(goal) },
         )
     }
+    Text(
+        stringResource(R.string.setup_goal_footer),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** The five onboarding goals (owner decision 2A); MAINTAIN is only for older profiles. */
@@ -341,7 +346,8 @@ private fun PlanQuestion(state: OnboardingUiState, onChoose: (String?) -> Unit) 
     if (suggested != null) {
         Text(
             stringResource(
-                when (if (state.days.answered) state.days.value else suggested.suggestedFor) {
+                if (state.experience.value == ExperienceLevel.NEW) R.string.setup_plan_footer_new
+                else when (if (state.days.answered) state.days.value else suggested.suggestedFor) {
                     TrainingDays.ONE_TO_THREE -> R.string.setup_plan_footer_1_3
                     TrainingDays.FOUR -> R.string.setup_plan_footer_4
                     TrainingDays.FIVE_TO_SEVEN -> R.string.setup_plan_footer_5_7

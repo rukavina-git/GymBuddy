@@ -8,6 +8,7 @@ import com.rukavina.gymbuddy.domain.id.IdGenerator
 import com.rukavina.gymbuddy.domain.model.ActiveWorkoutDraft
 import com.rukavina.gymbuddy.domain.model.Equipment
 import com.rukavina.gymbuddy.domain.model.Exercise
+import com.rukavina.gymbuddy.domain.model.FitnessGoal
 import com.rukavina.gymbuddy.domain.model.ExerciseCategory
 import com.rukavina.gymbuddy.domain.model.ExerciseTrackingType
 import com.rukavina.gymbuddy.domain.model.PerformedExercise
@@ -16,6 +17,7 @@ import com.rukavina.gymbuddy.domain.model.WorkoutSession
 import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
 import com.rukavina.gymbuddy.domain.model.TemplateExercise
 import com.rukavina.gymbuddy.domain.usecase.template.CreateWorkoutTemplateUseCase
+import com.rukavina.gymbuddy.domain.usecase.template.StarterPlans
 import com.rukavina.gymbuddy.domain.repository.ActiveWorkoutDraftRepository
 import com.rukavina.gymbuddy.domain.repository.ExerciseRepository
 import com.rukavina.gymbuddy.domain.repository.WorkoutSessionRepository
@@ -87,6 +89,8 @@ data class ActiveExercise(
     val restSeconds: Int?,
     /** The template's note for this exercise; the line shows it first (R13-13). */
     val templateNote: String? = null,
+    /** The optional cardio finisher (step 05c): its undone sets don't count as "not done" at Finish. */
+    val optional: Boolean = false,
 ) {
     /** The set the card shows: first not done, null when all are. */
     val currentSet: WorkoutSet? get() = sets.firstOrNull { !it.isCompleted }
@@ -189,6 +193,8 @@ data class ActiveWorkoutUiState(
     val currentExercise: ActiveExercise? get() = exercises.getOrNull(currentExerciseIndex)
     val doneSets: Int get() = exercises.sumOf { ex -> ex.sets.count { it.isCompleted } }
     val setsLeft: Int get() = exercises.sumOf { ex -> ex.sets.count { !it.isCompleted } }
+    /** Sets left outside the optional finisher: what Finish warns about. */
+    val requiredSetsLeft: Int get() = exercises.filterNot { it.optional }.sumOf { ex -> ex.sets.count { !it.isCompleted } }
     /** Latest done set, resume or start, epoch ms (F25). */
     val lastActivity: Long get() = StaleWorkout.lastActivity(
         workoutStartTime,
@@ -516,9 +522,11 @@ class ActiveWorkoutViewModel @Inject constructor(
     /**
      * Start a new workout from a template. Sets start from the last
      * session's numbers (F18), else the template's targets, so − / + and
-     * Done work right away.
+     * Done work right away. With a finisher [goal], a starter plan
+     * workout ends with the optional bike finisher showing [finisherNote]
+     * (StarterPlans.wantsFinisher).
      */
-    fun startWorkoutFromTemplate(template: WorkoutTemplate) {
+    fun startWorkoutFromTemplate(template: WorkoutTemplate, goal: FitnessGoal? = null, finisherNote: String? = null) {
         viewModelScope.launch {
             // Ensure exercises are loaded before starting
             if (availableExercises.isEmpty()) {
@@ -561,8 +569,48 @@ class ActiveWorkoutViewModel @Inject constructor(
                     )
                 }
 
-            begin(template.title, activeExercises, template.id)
+            val finisher = finisherNote
+                ?.takeIf { StarterPlans.wantsFinisher(template, goal) { id -> exerciseMap[id]?.category } }
+                ?.let { note -> exerciseMap[StarterPlans.FINISHER_EXERCISE_ID]?.let { finisherExercise(it, note, workoutId, activeExercises.size, units, past) } }
+
+            begin(template.title, activeExercises + listOfNotNull(finisher), template.id)
         }
+    }
+
+    /** The optional cardio finisher: one set, prefilled from last time, else [StarterPlans.FINISHER_SECONDS]. */
+    private fun finisherExercise(
+        exercise: Exercise,
+        note: String,
+        workoutId: Long,
+        index: Int,
+        units: PreferredUnits,
+        past: List<WorkoutSession>,
+    ): ActiveExercise {
+        val planned = TemplateExercise(
+            id = "finisher",
+            exerciseId = exercise.id,
+            exerciseName = exercise.name,
+            exerciseTrackingType = exercise.trackingType,
+            plannedSets = 1,
+            plannedDurationSeconds = StarterPlans.FINISHER_SECONDS,
+            orderIndex = index,
+        )
+        val fields = SetFields.of(exercise.trackingType)
+        val last = LastPerformance.prefill(LastPerformance.lastSets(past, exercise.id), 1)
+        val set = plannedSet(planned, fields, units, id = "${workoutId}_ex${index}_set0", setNumber = 1)
+            .prefilledFrom(last[0], fields, units)
+        return ActiveExercise(
+            id = "${workoutId}_exercise_$index",
+            exerciseId = exercise.id,
+            exerciseName = exercise.name,
+            exerciseTrackingType = exercise.trackingType,
+            sets = listOf(set),
+            plannedSets = 1,
+            plannedReps = null,
+            restSeconds = planned.restSeconds,
+            templateNote = note,
+            optional = true,
+        )
     }
 
     /** A set holding the template's targets, blank for fields this tracking type doesn't use. */
@@ -1014,7 +1062,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             minutes = state.elapsedSeconds / 60,
             sets = state.doneSets,
             lifted = lifted(state.exercises),
-            setsLeft = state.setsLeft,
+            setsLeft = state.requiredSetsLeft,
         )
     }
 
@@ -1290,6 +1338,7 @@ private fun ActiveWorkoutUiState.toDraft(now: Long) = ActiveWorkoutDraft(
             plannedReps = exercise.plannedReps,
             restSeconds = exercise.restSeconds,
             templateNote = exercise.templateNote,
+            optional = exercise.optional,
             sets = exercise.sets.map { set ->
                 ActiveWorkoutDraft.Set(
                     id = set.id,
@@ -1331,4 +1380,5 @@ private fun ActiveWorkoutDraft.Exercise.toActiveExercise(savedAt: Long, savedEla
     plannedReps = plannedReps,
     restSeconds = restSeconds,
     templateNote = templateNote,
+    optional = optional,
 )

@@ -143,7 +143,7 @@ class OnboardingViewModelTest {
     fun `days pick the suggested plan, deprecated plans are hidden`() = runTest(dispatcher) {
         val vm = vm()
         assertEquals(listOf(FULL, UPPER, PPL), vm.state.value.plans.map { it.id })
-        vm.chooseExperience(ExperienceLevel.NEW)
+        vm.chooseExperience(ExperienceLevel.SOME)
         advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
         vm.chooseGoal(FitnessGoal.BUILD_MUSCLE)
         advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
@@ -156,7 +156,7 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `not sure yet suggests by experience`() = runTest(dispatcher) {
+    fun `not sure yet suggests full body, even when experienced`() = runTest(dispatcher) {
         val vm = vm()
         vm.chooseExperience(ExperienceLevel.EXPERIENCED)
         advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
@@ -164,7 +164,18 @@ class OnboardingViewModelTest {
         advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
         vm.chooseDays(null)
         assertTrue(vm.state.value.days.answered)
-        assertEquals(UPPER, vm.state.value.suggested?.id)
+        assertEquals(FULL, vm.state.value.suggested?.id)
+    }
+
+    @Test
+    fun `new to lifting gets full body whatever the days`() = runTest(dispatcher) {
+        val vm = vm()
+        vm.chooseExperience(ExperienceLevel.NEW)
+        advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
+        vm.chooseGoal(FitnessGoal.BUILD_MUSCLE)
+        advanceTimeBy(OnboardingViewModel.PRESS_HOLD_MS + 1)
+        vm.chooseDays(TrainingDays.FIVE_TO_SEVEN)
+        assertEquals(FULL, vm.state.value.suggested?.id)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.rukavina.gymbuddy.ui.template
 import com.rukavina.gymbuddy.data.repository.AppPreferencesRepository
 import com.rukavina.gymbuddy.data.repository.StarterPlanRepository
 import com.rukavina.gymbuddy.data.repository.UserProfileRepository
+import com.rukavina.gymbuddy.domain.model.FitnessGoal
 import com.rukavina.gymbuddy.domain.model.PreferredUnits
 import com.rukavina.gymbuddy.domain.model.StarterPlan
 import com.rukavina.gymbuddy.domain.model.WorkoutSession
@@ -31,6 +32,8 @@ interface TemplateSources {
     val sessions: Flow<List<WorkoutSession>>
     val plans: Flow<List<StarterPlan>>
     val activePlanId: Flow<String?>
+    /** The profile's goal; picks the optional cardio finisher (step 05c). */
+    val goal: Flow<FitnessGoal?>
     val units: Flow<PreferredUnits>
 }
 
@@ -48,6 +51,7 @@ class RoomTemplateSources @Inject constructor(
     override val sessions = sessionRepository.getAllWorkoutSessions().map { s -> s.filter { it.deletedAt == null } }
     override val plans = planRepository.observePlans()
     override val activePlanId = profileRepository.observeProfile().map { it?.activePlanId }.distinctUntilChanged()
+    override val goal = profileRepository.observeProfile().map { it?.fitnessGoal }.distinctUntilChanged()
     override val units = preferences.preferredUnits
 }
 

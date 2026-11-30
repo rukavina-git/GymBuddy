@@ -121,4 +121,6 @@
     <string name="workout_notice_stale_title">Workout still running?</string>
     <string name="workout_notice_stale_text">Tap to finish</string>
     <string name="workout_auto_finished">%1$s was finished at your last set, %2$s at %3$s.</string>
+    <!-- Step 05c: the optional cardio finisher for Lose weight / Improve endurance -->
+    <string name="workout_finisher_note">Optional finisher: 15–20 min at an easy to moderate pace. Skip it if you\'re short on time.</string>
 </resources>

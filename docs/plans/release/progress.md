@@ -392,3 +392,130 @@
     (kotlin.android 2.4.21), same flake as 01.1; rerun via new push.
     Sonar then flagged the `rows` lists in ChangeLogReader and
     FullSyncEntityDiscovery: `.toList()` added.
+- 0.2.4 merged 2026-11-26: PR #27 → main (62c439d), CI green.
+  Next (me): tag v0.2.4 on main, approve Backend Release (prod, first
+  real test of the tree-hash image lookup), Android Release → internal,
+  promote to alpha; check /admin/ on prod; Sonar: mark the V10 UPDATE
+  as Accepted.
+- 0.2.4 released 2026-11-26: tag v0.2.4, Backend Release to prod
+  (tree-hash image lookup worked on a real tag), AAB 2004 on internal,
+  promoted to closed (alpha) by the promote job (run 45806478547, now
+  works on the published app). Prod /admin/ sign-in checked by owner.
+  main merged back into develop (now a release-loop step in
+  android/README.md). Old branches feature/owasp-triage and
+  fix/token-interceptor-crash deleted.
+  - Gotchas: Maven Central 429s on shared runner IPs broke 3 CI jobs
+    today (Gradle plugin portal, OpenAPI generator jar, Robolectric
+    android-all jar). The generator jar and Robolectric jars are now
+    cached in CI; if a download flake recurs, cache that path too.
+- CI download hardening (2026-11-26, dca4f9a): Gradle retries downloads
+  4x with backoff (gradle.properties, android + backend). Robolectric
+  runs offline from a jar Gradle fetches (robolectricAndroidAll).
+  - Gotcha: bumping robolectric needs robolectricAndroidAll bumped too
+    (libs.versions.toml comment); a mismatch fails tests with "Unable
+    to find ... android-all-instrumented".
+- [x] 05a library 10 -> 11 (2026-11-26), f8ed940
+  - default_exercises.json v11: 69 rows, 64 live. Deprecated Tricep
+    Dip, Upright Row, Concentration Curl, Dumbbell Front Raise, Bicycle
+    Crunch. Added Treadmill (DISTANCE_DURATION: supported), Stationary
+    Bike, Stair Climber (DURATION), Machine Chest Press, Assisted
+    Pull-Up, Dumbbell RDL, Hip Abduction Machine, Seated Leg Curl, Glute
+    Bridge. Push-Up REPS_ONLY -> WEIGHT_REPS (rule: bodyweight = weight
+    optional; the others already were). Chest Fly, Hack Squat ->
+    INTERMEDIATE.
+  - V11__exercise_library_11.sql from new generator
+    backend/tools/generate_exercise_library_11_seed.py (8 UPDATEs by
+    id, 9 INSERTs, exercise_library_version 11). No openapi change, no
+    Room schema change.
+  - Search aliases: domain/search/ExerciseAliases.kt (app-side map by
+    id): "glute bridge" -> Hip Thrust, "rope" -> Tricep Pushdown,
+    "cable fly" -> Cable Crossover. Used by filterExercises (library +
+    picker).
+  - Tests: backend build green (ReferenceControllerTest 69 / v11, drift
+    test); Android build, unit tests (ExerciseAliasesTest new), lint
+    green.
+  - Deviations (owner OK): Mountain Climber -> DURATION and Chest Dip
+    -> "Dip" moved to 05b (both in live templates that copy name +
+    tracking type). Aliases app-side, not a field. V11, not V9.
+  - Device check pending: no phone connected. Signed-in qa users only
+    see v11 once the test backend runs V11 (develop deploy); a guest
+    gets the bundle at once.
+  - Open (reviewer, not fixed): SHOULD: Assisted Pull-Up is WEIGHT_REPS,
+    so more assistance shows as a new "best" (WorkoutSummaryScreen
+    picks max weight); decide REPS_ONLY or accept. SHOULD: no backend
+    test compares V11 rows with the bundle (ids, deprecated,
+    difficulty, trackingType). NITs: alias hits rank the same as name
+    hits (nameMatchStillComesFirst passes on alphabetical order);
+    generator only diffs 3 fields, no assert the rest is unchanged;
+    Mountain Climber change was likely safe in 05a (exercise type wins
+    at workout time, ActiveWorkoutViewModel:539).
+  - Gotchas: don't ship 05a to alpha before the owner's 10.1a check.
+    05b must deprecate + re-add templates that touch Chest Dip and
+    Mountain Climber. Exercise images: the 9 prompts are already in
+    local-prompts.json.
+- [x] 05b plans refresh (2026-11-27), fe838ea
+  - Exercise library 12: Chest Dip -> "Dip" (chest + tricep text,
+    Tricep Dip merged), Assisted Pull-Up -> REPS_ONLY (owner: assistance
+    weight would read as a "best").
+  - Template library 7: 8 templates deprecated + re-added with new ids
+    (Full Body A/B/C, Upper A/B, Lower B, Pull, Legs); Lower A and Push
+    unchanged. Plan ids kept, so active_plan_id stays valid. Full Body:
+    dumbbell/machine lifts, chest 6 / back 9 / quad 8 sets a week, no
+    ADVANCED. Pull-Up and Hanging Leg Raise out of all plans (Pull-Up
+    stays in the picker; there is no swap feature).
+  - V12__plans_refresh.sql from backend/tools/generate_plans_refresh_seed.py.
+    No openapi change, no Room schema change.
+  - Tests: ReferenceControllerTest now compares the seeded library with
+    the bundled JSON (exercises, templates, plans); backend-build.yml
+    push paths include the asset JSONs. StarterPlanContentTest (new),
+    StarterPlanRepositoryTest 21 deprecated. Backend build, Android
+    unit tests, lint green.
+  - Deviations: Mountain Climber stays REPS_ONLY (reviewer: changing a
+    live exercise's tracking type breaks old sessions; see gotcha).
+    Step's Chest Dip/Mountain Climber items came here from 05a.
+  - Open (reviewer, not fixed): SHOULD: nextInPlan (StarterPlans.kt:44)
+    ignores sessions on the old template ids, so a user mid-plan gets
+    the wrong next workout once (Full Body restarts at A); Home shows
+    fewer rows for users who trained on retired templates (Home only
+    lists visible templates). Fix: map old id -> new by title, or say
+    it in the changelog. NITs: parity test skips reps/rest/order of
+    template rows; StarterPlanContentTest doesn't check quad sets or
+    the Upper/Lower/PPL additions (checked by hand).
+  - Gotchas: ValidateWorkoutSessionSetsUseCase and the exercise page
+    use the exercise's current trackingType, not the session snapshot.
+    Never change a live exercise's tracking type unless the old and new
+    rules accept the same sets (REPS_ONLY -> WEIGHT_REPS is fine).
+    Assisted Pull-Up only ever existed on qa (library 11), so its
+    change is safe. design/exercise-images/local-prompts.html still says
+    "Chest Dip". Device check pending (no phone).
+- [x] 05c onboarding mapping (2026-11-28), b31c7c9
+  - StarterPlans.suggestPlan: "New to lifting" -> Full Body whatever
+    the days; "Not sure yet" -> Full Body at every level (was Upper /
+    Lower for some/experienced). Plan footers: new lifter and not-sure
+    copy say why Full Body; 5-7 days says "repeat the cycle".
+  - Goal (owner chose (b), Claude had recommended dropping the
+    question): optional cardio finisher for Lose weight / Improve
+    endurance. Stationary Bike, 1 set, 15 min planned (prefilled from
+    the last bike session), note "Optional finisher: 15–20 min…".
+    Only on DEFAULT (starter) templates without cardio; own templates
+    and copies never get it. Goal read at start (TemplateSources.goal
+    -> WorkoutGoalViewModel in MainScreen), so a Profile change applies
+    next workout. Goal screen footer line, in Figma too (section
+    "amended 2026-11-28").
+  - Finisher stays in the flow (last strength set rests, then the
+    bike), but ActiveExercise.optional keeps it out of Finish's "sets
+    not done" warning (FinishPreview uses requiredSetsLeft). Draft
+    keeps `optional` (Moshi default false for old drafts).
+  - No openapi change, no Room schema change, no template data change.
+  - Tests: StarterPlansTest (suggest rules, wantsFinisher),
+    OnboardingViewModelTest (new lifter, not sure), ActiveWorkout
+    ViewModelTest (finisher added/not, cardio, missing bike, no note,
+    prefill, skip saves without it, finish preview),
+    StarterPlanRepositoryTest updated. Build, unit tests, lint green.
+  - Reviewer: no MUST. Fixed: finish warning (above), missing VM
+    tests. Open NITs: a user's copy of a starter template (CUSTOM)
+    loses the finisher though the footer says "plan workouts"; footer
+    falls back to the plan's bucket when days was skipped (old).
+  - Device check pending (no phone): onboarding footers, a Full Body
+    start with goal Lose weight (bike last, note, finish without
+    warning), Profile goal change.

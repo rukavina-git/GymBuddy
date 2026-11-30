@@ -24,6 +24,7 @@
     <string name="setup_goal_weight">Lose weight</string>
     <string name="setup_goal_fit">Stay fit and healthy</string>
     <string name="setup_goal_endurance">Improve endurance</string>
+    <string name="setup_goal_footer">Lose weight and Improve endurance add an optional 15‑minute bike finisher to plan workouts.</string>
     <string name="setup_days_title">How many days a week can you train?</string>
     <string name="setup_days_sub">Picks your starting plan. You can change it later.</string>
     <string name="setup_days_1_3">1–3 days</string>
@@ -40,8 +41,9 @@
     <string name="setup_plan_days_5_7">5–7 days a week</string>
     <string name="setup_plan_footer_1_3">Suggested from 1–3 days a week.</string>
     <string name="setup_plan_footer_4">Suggested from 4 days a week.</string>
-    <string name="setup_plan_footer_5_7">Suggested from 5–7 days a week.</string>
-    <string name="setup_plan_footer_unsure">Suggested from your experience.</string>
+    <string name="setup_plan_footer_5_7">Suggested from 5–7 days a week. Do the 3 workouts in order, then repeat the cycle.</string>
+    <string name="setup_plan_footer_unsure">Full Body fits any week, so it\'s a safe start. You can switch later.</string>
+    <string name="setup_plan_footer_new">Full Body is the best start when you\'re new to lifting. You can switch later.</string>
     <plurals name="setup_plan_workouts">
         <item quantity="one">%d workout</item>
         <item quantity="other">%d workouts</item>

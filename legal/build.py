@@ -17,6 +17,7 @@ a rename is one line here plus brand_name in the app.
 import html
 import pathlib
 import re
+import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -24,6 +25,9 @@ APP_NAME = "Gym Tracker"
 BASE = ""
 PAGES = ["privacy", "terms", "delete-account"]
 OUT = ROOT / "site"
+# The app's launcher icon (android/app/src/main/ic_launcher-playstore.png),
+# resized with sips; copied to the site root.
+ICONS = ROOT / "icons"
 ORDERED = re.compile(r"^\d+\. ")
 DATE_LINE = re.compile(r"^Last updated: (\d{4}-\d{2}-\d{2})$")
 
@@ -117,6 +121,9 @@ def build(name: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
+<link rel="icon" href="{BASE}/favicon.ico" sizes="32x32">
+<link rel="icon" href="{BASE}/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="{BASE}/apple-touch-icon.png">
 <link rel="stylesheet" href="{BASE}/legal.css">
 </head>
 <body>
@@ -137,6 +144,8 @@ def main() -> None:
         return
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "legal.css").write_text(CSS.lstrip(), encoding="utf-8")
+    for icon in ("favicon.ico", "icon-192.png", "apple-touch-icon.png"):
+        shutil.copyfile(ICONS / icon, OUT / icon)
     for name, page in pages.items():
         (OUT / name).mkdir(exist_ok=True)
         (OUT / name / "index.html").write_text(page, encoding="utf-8")
