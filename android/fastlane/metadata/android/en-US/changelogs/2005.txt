@@ -1,0 +1,5 @@
+Gym Tracker 0.2.5
+- Refreshed exercise library: cardio machines, beginner-friendly swaps, better search
+- Starter plans updated: easier Full Body for beginners, more shoulder work
+- New to lifting? Setup now suggests Full Body
+- Lose weight or endurance goal: optional cardio finisher after plan workouts
