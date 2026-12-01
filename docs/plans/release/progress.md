@@ -555,3 +555,13 @@
   opens, goal Lose weight -> Build muscle, next Full Body A = 1/5 (no
   bike); bike header "Machine · 1 set". No Figma frame update (row
   mirrors the account card). Build, unit tests, lint green.
+- 0.2.5 released 2026-12-01: PR #29 → main (9b15986), tag v0.2.5,
+  Backend Release to prod (V11/V12 library migrations; owner approved),
+  AAB 2005 on internal, promoted to closed (alpha) by the promote run
+  46558756118. main merged back into develop. Owner's own 10.1a pass
+  skipped (owner); Claude's device check covered 05a-05c.
+  - Gotchas: Sonar's PR gate failed on new-code coverage (69% < 80%)
+    because Room-backed code only had Robolectric tests (no coverage);
+    move such logic into plain functions with JVM tests. GitHub mobile
+    app shows no Approve button for environment reviews: use Safari
+    (desktop site) or the Inbox notification.

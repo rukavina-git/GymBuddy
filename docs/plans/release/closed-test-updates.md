@@ -57,7 +57,7 @@ From the paid testers' report (docs/plans/release/tester-feedback-2026-11-24.md)
 - To check after release: feedback from a tester phone arrives on
   prod; crash-free rate on 0.2.4.
 
-## 0.2.5 (2005), planned 2026-12-02
+## 0.2.5 (2005), released 2026-12-01
 From a 4-reviewer council on the default library (strength coach,
 physio/beginner coach, gym-floor trainer, product lead), step 05:
 - Exercise library 60 -> 64 live: cardio machines (treadmill, bike,
