@@ -526,3 +526,13 @@
   - Gotcha: the site CSP is default-src 'none'; any new asset type
     (images, fonts) needs its own directive in api.conf.template, and
     the template only reaches the server by hand (scp + restart).
+- 05b SHOULD fixed (2026-12-01): Home/Workouts/template page now count
+  sessions on retired starter templates for the live template with the
+  same title (TemplateStats.withSuccessors in RoomTemplateSources.sessions;
+  DAO getRetiredDefaultTemplates, no schema change). Read-only: stored
+  sessions keep their templateId. Session detail "start again" now
+  resolves to the live template too. nextInPlan was never called
+  (Home uses homeTemplates), so the "wrong next workout" half didn't
+  apply; the real bug was Home losing rows and last-done lines.
+  Tests: TemplateStatsTest, StarterPlanRepositoryTest (21 retired in
+  the bundle). Build, unit tests, lint green.
