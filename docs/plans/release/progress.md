@@ -536,3 +536,15 @@
   apply; the real bug was Home losing rows and last-done lines.
   Tests: TemplateStatsTest, StarterPlanRepositoryTest (21 retired in
   the bundle). Build, unit tests, lint green.
+- 05 device check (2026-12-01, SM-S931B, qa, guest, test backend
+  with V12): onboarding goal footer; plan footers for new lifter
+  (5-7 days -> Full Body), not sure (Some exp.) and 5-7 days (Some
+  exp. -> PPL, "repeat the cycle"); Full Body A with Lose weight =
+  6 exercises, Stationary Bike last, 15:00, note shown; Finish after
+  1 squat set says "13 sets not done" (bike not counted); search
+  "rope" -> Tricep Pushdown, "glute bridge" -> Glute Bridge + Hip
+  Thrust. No crashes in logcat.
+  - Not checked on device: Profile goal change (Profile is only for
+    signed-in users; guests can't change goal after setup, as before).
+  - NIT seen: the bike header says "rest 2:00" (default rest shown
+    for an exercise with no rest set); harmless, it's the last set.
