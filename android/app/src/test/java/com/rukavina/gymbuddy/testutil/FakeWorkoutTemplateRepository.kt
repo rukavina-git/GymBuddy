@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * In-memory WorkoutTemplateRepository fake. Records every create/update
  * call verbatim so tests can assert exactly what a use case persisted.
  */
-class FakeWorkoutTemplateRepository(
+open class FakeWorkoutTemplateRepository(
     initialTemplates: List<WorkoutTemplate> = emptyList()
 ) : WorkoutTemplateRepository {
 
