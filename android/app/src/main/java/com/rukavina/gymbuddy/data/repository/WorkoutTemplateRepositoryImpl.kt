@@ -35,6 +35,10 @@ class WorkoutTemplateRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getRetiredDefaultTitles(): Flow<Map<String, String>> =
+        holder.observe { it.workoutTemplateDao().getRetiredDefaultTemplates() }
+            .map { rows -> rows.associate { it.id to it.title } }
+
     override suspend fun getTemplateById(id: String): WorkoutTemplate? {
         val templateWithExercises = workoutTemplateDao.getTemplateById(id)
         return templateWithExercises?.let { WorkoutTemplateMapper.toDomain(it) }

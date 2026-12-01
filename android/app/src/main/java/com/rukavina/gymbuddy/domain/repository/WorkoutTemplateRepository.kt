@@ -2,6 +2,7 @@ package com.rukavina.gymbuddy.domain.repository
 
 import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Repository interface for WorkoutTemplate operations.
@@ -19,6 +20,12 @@ interface WorkoutTemplateRepository {
      * @return Flow of template list
      */
     fun getAllTemplates(): Flow<List<WorkoutTemplate>>
+
+    /**
+     * Retired starter templates: id → title. A library refresh retires a
+     * starter template and re-adds it under a new id with the same title.
+     */
+    fun getRetiredDefaultTitles(): Flow<Map<String, String>> = flowOf(emptyMap())
 
     /**
      * Get a single template by ID with all exercises.

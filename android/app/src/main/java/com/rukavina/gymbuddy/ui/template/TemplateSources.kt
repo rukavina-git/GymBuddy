@@ -10,6 +10,7 @@ import com.rukavina.gymbuddy.domain.model.WorkoutSession
 import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
 import com.rukavina.gymbuddy.domain.repository.WorkoutSessionRepository
 import com.rukavina.gymbuddy.domain.repository.WorkoutTemplateRepository
+import com.rukavina.gymbuddy.domain.usecase.template.TemplateStats
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,11 +49,26 @@ class RoomTemplateSources @Inject constructor(
     override val templates = combine(templateRepository.getAllTemplates(), pending.ids) { all, gone ->
         if (gone.isEmpty()) all else all.filter { it.id !in gone }
     }
-    override val sessions = sessionRepository.getAllWorkoutSessions().map { s -> s.filter { it.deletedAt == null } }
+    override val sessions = liveSessions(sessionRepository, templateRepository)
     override val plans = planRepository.observePlans()
     override val activePlanId = profileRepository.observeProfile().map { it?.activePlanId }.distinctUntilChanged()
     override val goal = profileRepository.observeProfile().map { it?.fitnessGoal }.distinctUntilChanged()
     override val units = preferences.preferredUnits
+}
+
+/**
+ * Sessions that aren't deleted; those on retired starter templates count
+ * for their live successor (TemplateStats.withSuccessors, step 05b).
+ */
+internal fun liveSessions(
+    sessionRepository: WorkoutSessionRepository,
+    templateRepository: WorkoutTemplateRepository,
+): Flow<List<WorkoutSession>> = combine(
+    sessionRepository.getAllWorkoutSessions(),
+    templateRepository.getRetiredDefaultTitles(),
+    templateRepository.getAllTemplates(),
+) { sessions, retired, all ->
+    TemplateStats.withSuccessors(sessions.filter { it.deletedAt == null }, retired, all)
 }
 
 /**

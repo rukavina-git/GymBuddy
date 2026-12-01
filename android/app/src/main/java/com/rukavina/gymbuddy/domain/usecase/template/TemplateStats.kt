@@ -1,5 +1,6 @@
 package com.rukavina.gymbuddy.domain.usecase.template
 
+import com.rukavina.gymbuddy.domain.model.EntitySource
 import com.rukavina.gymbuddy.domain.model.StarterPlan
 import com.rukavina.gymbuddy.domain.model.WorkoutSession
 import com.rukavina.gymbuddy.domain.model.WorkoutTemplate
@@ -77,6 +78,27 @@ object TemplateStats {
         if (recent.isNotEmpty()) return byRecency(recent, done).take(count)
         val byId = templates.associateBy { it.id }
         return activePlan?.templateIds.orEmpty().mapNotNull(byId::get).take(count)
+    }
+
+    /**
+     * Sessions on a retired starter template ([retired]: id → title) count
+     * for the live starter template with the same title (step 05b gave 8
+     * starter templates new ids). Only for reading stats and Home rows;
+     * stored sessions keep their templateId.
+     */
+    fun withSuccessors(
+        sessions: List<WorkoutSession>,
+        retired: Map<String, String>,
+        templates: List<WorkoutTemplate>,
+    ): List<WorkoutSession> {
+        if (retired.isEmpty()) return sessions
+        val liveByTitle = templates
+            .filter { it.source == EntitySource.DEFAULT && !it.deprecated }
+            .associateBy { it.title }
+        return sessions.map { s ->
+            val successor = s.templateId?.let(retired::get)?.let(liveByTitle::get)
+            if (successor == null) s else s.copy(templateId = successor.id)
+        }
     }
 
     /** One week, Monday first (Figma strip M…S). */

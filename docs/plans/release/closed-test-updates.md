@@ -56,3 +56,22 @@ From the paid testers' report (docs/plans/release/tester-feedback-2026-11-24.md)
 - Update priority 0 (nothing urgent).
 - To check after release: feedback from a tester phone arrives on
   prod; crash-free rate on 0.2.4.
+
+## 0.2.5 (2005), planned 2026-12-02
+From a 4-reviewer council on the default library (strength coach,
+physio/beginner coach, gym-floor trainer, product lead), step 05:
+- Exercise library 60 -> 64 live: cardio machines (treadmill, bike,
+  stair climber), beginner options (machine chest press, assisted
+  pull-up, dumbbell RDL, glute bridge, ...), 5 weak duplicates retired,
+  search aliases ("rope", "cable fly", "glute bridge").
+- Starter plans: Full Body uses dumbbell/machine lifts for beginners
+  (no advanced lifts), Lat Pulldown as the default vertical pull,
+  shoulder and calf volume added to Upper/Lower and PPL.
+- Setup: "New to lifting" and "Not sure yet" get Full Body; the goal
+  answer now matters: Lose weight / Improve endurance add an optional
+  15 min bike finisher to plan workouts.
+- Fix: workouts done on the old starter templates still count on Home.
+- Legal site: favicon.
+- Update priority 0.
+- To check after release: crash-free rate on 0.2.5; a tester mid-plan
+  still sees their recent workouts on Home.

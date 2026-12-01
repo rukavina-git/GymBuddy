@@ -590,7 +590,9 @@ private fun ExerciseHeader(exercise: ActiveExercise, equipment: Equipment?, note
             equipment?.let { stringResource(equipmentLabel(it)) },
             targetText(exercise.exerciseTrackingType, exercise.sets.size, exercise.plannedReps)
                 ?: pluralStringResource(R.plurals.workout_sets, exercise.sets.size, exercise.sets.size),
-            stringResource(R.string.workout_rest_target, clock(exercise.restSeconds ?: ActiveWorkoutViewModel.DEFAULT_REST_SECONDS)),
+            // The optional finisher is a single last set: no rest to show.
+            if (exercise.optional) null
+            else stringResource(R.string.workout_rest_target, clock(exercise.restSeconds ?: ActiveWorkoutViewModel.DEFAULT_REST_SECONDS)),
         )
         Text(line, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         if (note != null) NoteLineRow(note, onYourNote)

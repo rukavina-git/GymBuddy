@@ -122,6 +122,25 @@ class StarterPlanRepositoryTest {
         assertTrue(db.syncDao().getOutbox().isEmpty())
     }
 
+    @Test
+    fun `retired starter templates map to the live one with the same title`() = runBlocking {
+        WorkoutTemplateSeeder(holder).seedIfNeeded(context)
+        val templates = WorkoutTemplateRepositoryImpl(holder, OutboxRecorder(holder, clock), clock)
+
+        val retired = templates.getRetiredDefaultTitles().first()
+        assertEquals(21, retired.size)
+        assertEquals("Full Body A", retired["01a19f0f-dbd5-7883-9a37-4bdc84ffa45d"])
+
+        val old = com.rukavina.gymbuddy.domain.model.WorkoutSession(
+            id = "s1", startedAt = 1L, endedAt = 2L, durationSeconds = 1, title = "Full Body A",
+            templateId = "01a19f0f-dbd5-7883-9a37-4bdc84ffa45d", templateTitle = "Full Body A",
+            performedExercises = emptyList(),
+        )
+        val mapped = com.rukavina.gymbuddy.domain.usecase.template.TemplateStats
+            .withSuccessors(listOf(old), retired, templates.getAllTemplates().first())
+        assertEquals("01a21ced-3035-76af-b163-3b09b1c07256", mapped.single().templateId)
+    }
+
     private companion object {
         const val UID = "uid-a"
         const val PLAN_ID = "01a19f0f-dc18-7975-8b8f-61819042e23a"

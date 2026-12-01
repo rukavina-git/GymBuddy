@@ -188,6 +188,13 @@ interface WorkoutTemplateDao {
     fun getHiddenTemplates(): Flow<List<WorkoutTemplateWithExercises>>
 
     /**
+     * Retired starter templates (deprecated DEFAULT rows), for mapping
+     * their old sessions to the live template of the same title.
+     */
+    @Query("SELECT * FROM workout_templates WHERE source = 'DEFAULT' AND deprecated = 1")
+    fun getRetiredDefaultTemplates(): Flow<List<WorkoutTemplateEntity>>
+
+    /**
      * Get default templates only.
      * Useful for management screens.
      */

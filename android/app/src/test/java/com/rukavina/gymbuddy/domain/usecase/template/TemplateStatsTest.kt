@@ -121,4 +121,24 @@ class TemplateStatsTest {
         assertEquals("Push (copy)", TemplateStats.copyTitle(listOf("Push"), name))
         assertEquals("Push (copy 3)", TemplateStats.copyTitle(listOf("Push (copy)", "Push (copy 2)"), name))
     }
+
+    @Test
+    fun withSuccessorsMapsRetiredStarterSessionsByTitle() {
+        val live = template("new-a", "Full Body A", source = com.rukavina.gymbuddy.domain.model.EntitySource.DEFAULT)
+        val mine = template("mine", "Push")
+        val sessions = listOf(
+            session("s1", "old-a", endedAt = 3 * DAY),
+            session("s2", "old-push", endedAt = 2 * DAY),
+            session("s3", "mine", endedAt = DAY),
+            session("s4", null, endedAt = DAY),
+        )
+        val retired = mapOf("old-a" to "Full Body A", "old-push" to "Push")
+
+        val mapped = TemplateStats.withSuccessors(sessions, retired, listOf(live, mine))
+
+        // Only a live DEFAULT template is a successor; a custom "Push" isn't.
+        assertEquals(listOf("new-a", "old-push", "mine", null), mapped.map { it.templateId })
+        assertEquals(listOf(live, mine), TemplateStats.homeTemplates(listOf(live, mine), mapped, null))
+        assertEquals(sessions, TemplateStats.withSuccessors(sessions, emptyMap(), listOf(live)))
+    }
 }
