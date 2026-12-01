@@ -275,6 +275,7 @@ private fun GuestCard(nav: YouNav) {
     val d = GymBuddyTheme.dimens
     val cs = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.large, color = cs.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column {
         Column(Modifier.padding(d.insetCard), verticalArrangement = Arrangement.spacedBy(d.stackTight)) {
             Text(stringResource(R.string.you_guest_title), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.you_guest_body), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
@@ -286,6 +287,10 @@ private fun GuestCard(nav: YouNav) {
                 PrimaryButton(stringResource(R.string.you_create_account), nav.onCreateAccount, Modifier.weight(1f))
                 AppTextButton(stringResource(R.string.you_sign_in), nav.onSignIn)
             }
+        }
+        // Guests have a profile too (goal, experience...), like the account card.
+        RowDivider()
+        ValueRow(stringResource(R.string.you_profile), null, nav.onProfile)
         }
     }
 }

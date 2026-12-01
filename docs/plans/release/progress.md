@@ -548,3 +548,10 @@
     signed-in users; guests can't change goal after setup, as before).
   - NIT seen: the bike header says "rest 2:00" (default rest shown
     for an exercise with no rest set); harmless, it's the last set.
+- Two small device-check fixes (2026-12-01, owner): guests get a
+  Profile row on You (under the guest card; ProfileScreen already
+  handled guests), so a guest can change goal after setup. Finisher
+  header hides "rest 2:00" (optional exercise). Device: guest Profile
+  opens, goal Lose weight -> Build muscle, next Full Body A = 1/5 (no
+  bike); bike header "Machine · 1 set". No Figma frame update (row
+  mirrors the account card). Build, unit tests, lint green.
