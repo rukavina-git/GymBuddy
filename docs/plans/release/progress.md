@@ -519,3 +519,10 @@
   - Device check pending (no phone): onboarding footers, a Full Body
     start with goal Lose weight (bike last, note, finish without
     warning), Profile goal change.
+- Legal site favicon (2026-11-30, fa1fd8e, PR #28 → main 66e1508):
+  app icon as favicon.ico / icon-192 / apple-touch-icon; site CSP
+  img-src 'self'. Owner copied the nginx template, restarted nginx;
+  checked 2026-12-01: CSP header live, /favicon.ico 200.
+  - Gotcha: the site CSP is default-src 'none'; any new asset type
+    (images, fonts) needs its own directive in api.conf.template, and
+    the template only reaches the server by hand (scp + restart).
