@@ -565,3 +565,5 @@
     move such logic into plain functions with JVM tests. GitHub mobile
     app shows no Approve button for environment reviews: use Safari
     (desktop site) or the Inbox notification.
+- Production access granted by Google (email 2026-12-04). Next: 10.5
+  production release (promote a closed build to production).
